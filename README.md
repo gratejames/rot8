@@ -27,16 +27,9 @@ compositors which support the `wlr_output_management_v1` protocol (Like
 Rust language and the cargo package manager are required to build the binary.
 
 ```
-$ git clone https://github.com/efernau/rot8
+$ git clone https://github.com/gratejames/rot8
 $ cd rot8 && cargo build --release
 $ cp target/release/rot8  /usr/bin/rot8
-```
-
-or
-
-```
-$ cargo install rot8
-
 ```
 
 ### usage
