@@ -5,7 +5,8 @@ extern crate regex;
 use std::fs;
 use std::path::Path;
 use std::process::Command;
-use std::thread;
+use std::sync::Arc;
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::time::Duration;
 
 use clap::{App, Arg};
@@ -13,6 +14,9 @@ use glob::glob;
 use wayland_client::protocol::wl_output::Transform;
 
 mod backends;
+pub mod dbus;
+
+use dbus::{dbus_init};
 use backends::{sway::SwayBackend, wlroots::WaylandBackend, xorg::XorgBackend, DisplayManager};
 
 const ROT8_VERSION: &str = env!("CARGO_PKG_VERSION");
@@ -24,7 +28,8 @@ pub struct Orientation {
     matrix: [&'static str; 9],
 }
 
-fn main() -> Result<(), String> {
+#[tokio::main]
+async fn main() -> Result<(), String> {
     let mut path_x: String = "".to_string();
     let mut path_y: String = "".to_string();
     let mut path_z: String = "".to_string();
@@ -124,7 +129,12 @@ fn main() -> Result<(), String> {
             .help("Run hook(s) after screen rotation. Passes $ORIENTATION and $PREV_ORIENTATION to hooks. Comma-seperated.")
             .takes_value(true)
             .use_value_delimiter(true)
-            .require_value_delimiter(true)
+            .require_value_delimiter(true),
+        Arg::with_name("dbus")
+            .long("dbus")
+            .short('u')
+            .help("Enable dbus controls")
+            .takes_value(false),
     ];
 
     let cmd_lines = App::new("rot8").version(ROT8_VERSION).args(&args);
@@ -136,6 +146,7 @@ fn main() -> Result<(), String> {
         return Ok(());
     }
 
+    let dbus_enabled = matches.is_present("dbus");
     let oneshot = matches.is_present("oneshot");
     let sleep = matches.value_of("sleep").unwrap_or("default.conf");
     let display = matches.value_of("display").unwrap_or("default.conf");
@@ -237,7 +248,22 @@ fn main() -> Result<(), String> {
         let mut old_state = backend.get_rotation_state()?;
         let mut current_orient: &Orientation = &orientations[0];
 
+        let mut currently_running:Option<Arc<AtomicBool>> = None;
+        let _connection;
+
+        if dbus_enabled {
+            let (conn, running) = dbus_init().await.unwrap();
+            currently_running = Some(running);
+            _connection = conn;
+        }
+
         loop {
+            tokio::time::sleep(Duration::from_millis(sleep.parse::<u64>().unwrap_or(0))).await;
+
+            if currently_running.as_ref().is_some_and(|x| !x.load(Ordering::Relaxed)) {
+                continue
+            }
+
             let x_raw = fs::read_to_string(path_x.as_str()).unwrap();
             let y_raw = fs::read_to_string(path_y.as_str()).unwrap();
             let z_raw = fs::read_to_string(path_z.as_str()).unwrap();
@@ -319,8 +345,6 @@ fn main() -> Result<(), String> {
             if oneshot {
                 return Ok(());
             }
-
-            thread::sleep(Duration::from_millis(sleep.parse::<u64>().unwrap_or(0)));
         }
     }
 }
