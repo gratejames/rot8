@@ -1,6 +1,16 @@
-# rot8
+# rot8:dbus
 
-[![Rust](https://github.com/efernau/rot8/actions/workflows/rust.yml/badge.svg?branch=master)](https://github.com/efernau/rot8/actions/workflows/rust.yml)
+## Purpose of this fork
+This fork was created to allow control of rotation lock via dbus
+
+Start the program using `-u` or `--dbus` and then set or get the `EnabledState` property at org.gratejames.rot8 /org/gratejames/rot8.
+
+For example:
+```
+$ busctl --user set-property org.gratejames.rot8 /org/gratejames/rot8 org.gratejames.rot8 EnabledState b false
+$ busctl --user set-property org.gratejames.rot8 /org/gratejames/rot8 org.gratejames.rot8 EnabledState b true
+$ busctl --user get-property org.gratejames.rot8 /org/gratejames/rot8 org.gratejames.rot8 EnabledState
+```
 
 ## automatic display rotation using built-in accelerometer
 
@@ -11,20 +21,6 @@ or Linux phone like Pinephone.
 Compatible with [X11](https://www.x.org/wiki/Releases/7.7/) and Wayland
 compositors which support the `wlr_output_management_v1` protocol (Like
 [sway](http://swaywm.org/) and [hyprland](https://hyprland.org/)).
-
-### installation
-
-#### packages
-
-Arch User Repository: [rot8-git](https://aur.archlinux.org/packages/rot8-git/)
-
-GNU Guix Package: [rot8](https://packages.guix.gnu.org/packages/rot8/)
-
-Nixpkgs: [rot8](https://search.nixos.org/packages?show=rot8&type=packages&query=rot8)
-
-Void Package: [rot8](https://github.com/void-linux/void-packages/tree/master/srcpkgs/rot8)
-
-
 
 #### manually build from source
 
